@@ -494,12 +494,21 @@ export default function Home() {
   // still the immediate upcoming one after the reroute isn't re-announced
   // (see useVoiceGuidance.js resetForNewRoute for the full reasoning).
   const prevRecalcVersionRef = useRef(recalcVersion)
+  const [routeUpdated, setRouteUpdated] = useState(false)
+  useEffect(() => {
+    if (!routeUpdated) return
+    const timer = setTimeout(() => setRouteUpdated(false), 5000)
+    return () => clearTimeout(timer)
+  }, [routeUpdated, recalcVersion])
   const remainingPathRef = useRef(remainingPath)
   remainingPathRef.current = remainingPath
   useEffect(() => {
     if (recalcVersion !== prevRecalcVersionRef.current) {
       prevRecalcVersionRef.current = recalcVersion
       voice.resetForNewRoute(remainingPathRef.current)
+      // Rerouting is instant, so offRoute never stays on long enough to announce.
+      voice.speak('Route updated. Follow the new path.')
+      setRouteUpdated(true)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recalcVersion, voice.resetForNewRoute])
@@ -1434,6 +1443,11 @@ export default function Home() {
           {(offRoute || recalculating) && (
             <div className={`off-route-banner${recalculating ? ' recalculating' : ''}`}>
               <Icon name={recalculating ? 'repeat' : 'warning'} size={16} /> {recalculating ? 'Recalculating Route…' : 'Off Route Detected'}
+            </div>
+          )}
+          {routeUpdated && !offRoute && !recalculating && (
+            <div className="off-route-banner recalculating" role="status">
+              <Icon name="repeat" size={16} /> Route updated. Follow the new path.
             </div>
           )}
 

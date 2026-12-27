@@ -13,6 +13,10 @@
 
 `frontend/scripts/verify_route_paths.mjs` checks every route from the desk and keeps this list. For each one, look for a real walkway the map is missing. Take the edit through the survey files, then remove the entry from the test.
 
+`frontend/scripts/verify_campus_walks.mjs` walks to every place in the real app with simulated GPS. It shows the app follows the map, not that the map matches the campus.
+
+Compared with the saved OpenStreetMap extract on 27 December 2026: none of the 13 long routes below gets more than about 10% shorter with OpenStreetMap's paths added, so it shows no missing shortcut there. It draws a footway through `n_73` (way 1065854074) and one 9 m from `n_68` (way 1365363265), so look at those two first. OpenStreetMap can miss paths too, so the list stays open.
+
 - Path ends within 12 m of another path, so a joining walkway may be missing: just south of ECE Block (`n_48`), about 85 m north-west of Boys Hostel Office (`n_68`), about 100 m south of Boys Hostel Gate (`n_73`), and about 75 m north-west of the Cricket Ground (`n_89`).
 - Paths cross without joining: beside SSN Fountain (`n_0–n_107` with `n_190–n_108`), and north of the Open Air Theatre (`n_2–n_3` with `n_41–n_42`).
 - Routes more than twice the straight-line distance: Mechanical Block to Sports Complex and Main Canteen; Main Canteen to Sports Complex; CDC, IT Block and Central Library between each other; CSE Block to Open Air Theatre; SSN Fountain to ECE Block and Central Library; Boys Hostel Office to Biomedical, Chemical and Medical Center.
