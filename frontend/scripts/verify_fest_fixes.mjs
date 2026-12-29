@@ -80,8 +80,9 @@ try {
       await page.clock.runFor(1000)
     }
     await change('seg_ladies_hostel')
-    assert.notDeepEqual((await mapView(page)).path, before, 'The active route ignored the detour')
+    // The app checks the new data before it reroutes, so wait for it to say so.
     await page.getByRole('status').filter({ hasText: /Road closure/ }).first().waitFor()
+    assert.notDeepEqual((await mapView(page)).path, before, 'The active route ignored the detour')
     await change('seg_main_spine')
     await page.getByRole('alert').filter({ hasText: /No open route/ }).waitFor()
     assert.equal(await page.locator('.nav-exit-btn').count(), 0, 'Unsafe guidance still running')

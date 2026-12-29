@@ -35,7 +35,7 @@ The walkway map was made for this project by walking the campus, so routes use t
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph phone["Visitor's phone"]
     ui["React app"] --> router["Walking router"]
     router --> saved[("Saved map and schedule")]
