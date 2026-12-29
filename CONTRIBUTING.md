@@ -1,18 +1,61 @@
 # Contributing
 
-Error reports and fixes are welcome.
+Reports and fixes are welcome, including your first pull request.
 
-1. For a wrong place, route or label, [open an issue](https://github.com/Vignesh150606/ssn-campus-nav/issues) with the place name, what you saw and what you expected. Do not put personal details or access keys in it.
-2. For a fix, fork the repository, create a branch, make one focused change, and open a pull request to `main` that says what was wrong and how you checked the fix.
-3. The owner reviews and merges every pull request. A merge to `main` updates the live site.
+## Report something
 
-Your contribution is accepted under the project's [MIT License](LICENSE).
+[Open an issue](https://github.com/vigneshm-builds/ssn-campus-nav/issues/new/choose) for a wrong place, path or label, or an app problem. Leave out personal details and access keys. For a security problem, follow [SECURITY.md](SECURITY.md) instead.
 
-## Working on the code
+## Fix something with Claude Code or Codex
 
-- Put visitor and admin UI in `frontend/src/`. Put API routes, role checks, and D1 changes in `frontend/worker/`.
-- Follow the surrounding file style. React components use PascalCase, hooks use the `use…` prefix, and routing and data modules use descriptive camelCase names.
-- Run the [checks in AGENTS.md](AGENTS.md#checks) before each commit that touches code. On Windows, use the [verified PowerShell setup](AGENTS.md#windows-powershell-gate-setup) first. Use the local fixtures for admin and data tests.
-- After editing graph or location source data, run `python3 backend/scripts/bake_static_data.py` and repeat it with `--check`.
-- Preserve graph IDs, route response shapes, and IndexedDB keys. Keep admin-only assets out of visitor precaching.
-- Keep commits focused, with a descriptive subject. Use `docs:` for documentation and `chore(repo):` for repository housekeeping.
+You need Git, [Node.js](https://nodejs.org/) 22.23+, 24.22+ or 26.12+, Python 3.10+ and Google Chrome. You do not need a Cloudflare account or any keys.
+
+1. Fork the repository on GitHub, then clone your fork.
+
+   ```sh
+   git clone https://github.com/<your-username>/ssn-campus-nav.git
+   cd ssn-campus-nav
+   ```
+
+2. Open that folder in your agent. Codex reads [AGENTS.md](AGENTS.md), and Claude Code reads it through [CLAUDE.md](CLAUDE.md).
+3. Paste this, with your own first line:
+
+   ```text
+   Problem: <what is wrong, and what should happen instead>
+
+   Read AGENTS.md first. Set the project up, reproduce the problem on localhost,
+   and find the cause before changing anything. Work on a new branch. Make the
+   smallest fix and add or extend a check that fails without it. Then run
+   "npm run check" from frontend/ and show me the result and the diff.
+   Do not commit or open a pull request until I say so.
+   ```
+
+4. Try the change yourself: run `npm run dev:cloudflare` in `frontend/`. The **DEV** button moves a simulated GPS position, so you can walk a route without being on campus.
+5. Read the diff. You are responsible for what you submit, whoever typed it.
+6. Commit, push to your fork, and open a pull request to `main`. Fill in the template.
+
+No idea what to fix? Pick something from [Good to pick up](docs/ROADMAP.md#good-to-pick-up).
+
+## Working without an agent
+
+The same steps apply. From `frontend/`:
+
+```sh
+npm ci
+npm run setup:local       # once, only for the staff console at /admin
+npm run dev:cloudflare    # the app on localhost
+npm run check             # every check except full routing parity, about 6 minutes
+npm run check -- admin    # only the checks whose name contains "admin"
+```
+
+[Which checks to run](AGENTS.md#checks) lists the ones for each kind of change.
+
+## What makes a pull request easy to accept
+
+- One problem per pull request, with a short title such as `fix: keep the sheet open after search`.
+- It says what was wrong, how you fixed it and which checks passed. Add a screenshot if the screen changed.
+- Checks are fixed, never loosened or skipped.
+- It adds no paid service, no outside server and no server call to visitor pages. The [rules](AGENTS.md#rules) explain why.
+- For map changes, it says how you know the path is really there: a site visit or a dated photo.
+
+The owner reviews and merges every pull request. A merge to `main` updates the live site, so review can take a while. Your contribution is accepted under the project's [MIT License](LICENSE).

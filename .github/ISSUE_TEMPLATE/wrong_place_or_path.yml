@@ -1,0 +1,24 @@
+name: Wrong place or path
+description: A place, label, route or closed road does not match the campus
+labels: [bug]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where on campus?
+      placeholder: Path between ECE Block and Main Canteen
+    validations:
+      required: true
+  - type: textarea
+    id: shown
+    attributes:
+      label: What does the app show?
+    validations:
+      required: true
+  - type: textarea
+    id: real
+    attributes:
+      label: What is really there?
+      description: Say if you have walked it yourself. Photos help, without people's faces please.
+    validations:
+      required: true

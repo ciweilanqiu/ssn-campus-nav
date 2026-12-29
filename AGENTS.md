@@ -8,7 +8,7 @@ Single source of project context for AI coding agents. Keep it short; put detail
 - Free tiers only. The college will never pay. No paid plans, no extra accounts to get around limits.
 - Target: about 20,000 visitors on fest day, 3 sessions each, a 4–5 hour peak inside one UTC day.
 - Core navigation is static-first and must work with zero Worker calls. The free Worker quota is 100,000 requests per day and resets at 00:00 UTC (05:30 IST). Over quota, Worker-first paths fail (429 / Error 1027). Static asset requests are free. Limits and sources: [docs/CAPACITY.md](docs/CAPACITY.md). Re-check them against Cloudflare docs before restating them as current.
-- The capacity model is an estimate. Session length, sessions per user, peak share and QR/media rates are unmeasured. Real-phone and real-quota behaviour is untested. Never present model output as measured fact.
+- The capacity model is an estimate. Session length, sessions per user, peak share and QR/media rates are unmeasured. The owner has walked most routes with the app, but phone coverage is partial and real-quota behaviour is untested. Never present model output as measured fact.
 
 ## Stack and architecture
 
@@ -37,62 +37,51 @@ Single source of project context for AI coding agents. Keep it short; put detail
 
 ## Commands
 
-Run from `frontend/` unless noted. Use `npm.cmd`, not `npm`, in PowerShell (the execution policy blocks `npm.ps1`). Node 22.23+, 24.22+ or 26.12+; gates were verified on Node 26 with Playwright 1.65.1.
+Needs Node 22.23+, 24.22+ or 26.12+, Python 3.10+ and Google Chrome. No Cloudflare account or keys. Run from `frontend/`. In Windows PowerShell use `npm.cmd`, because the execution policy can block `npm`.
 
-```powershell
-npm.cmd ci
-npm.cmd run dev:cloudflare        # local Worker + D1 + assets (schema: docs/CLOUDFLARE.md)
-npm.cmd run dev                   # Vite only
-npm.cmd run lint
-npm.cmd run build:cloudflare
-npm.cmd run test:cloudflare
-npm.cmd run test:parity           # full run, slow
-npm.cmd run publish:snapshot      # export approved public data (see Publishing flow)
-npm.cmd run deploy:cloudflare
+```sh
+npm ci
+npm run dev:cloudflare        # the app, local Worker and local D1
+npm run setup:local           # once: local database and a sign-in for /admin
+npm run lint
+npm run build:cloudflare
+npm run check                 # build and every check except full parity, about 6 minutes
+npm run check -- admin        # only checks whose name matches; does not rebuild
+npm run test:parity           # slow; see the parity policy
 ```
 
-Python graph tools, from the repo root: `python3 backend/scripts/bake_static_data.py` (then again with `--check`) after graph or location sources change; `python3 backend/scripts/validate_walkway_graph.py`.
+On localhost the DEV button (`components/DevLocationPanel.jsx`) simulates GPS, walks a route and goes off route.
+
+After graph or location sources change, run from the repo root: `python3 backend/scripts/bake_static_data.py`, the same again with `--check`, and `python3 backend/scripts/validate_walkway_graph.py`.
 
 ### Checks
 
-`npm.cmd run check` (from `frontend/`, after the gate setup below) builds and runs everything listed here except full parity, in about four minutes. `npm.cmd run check -- admin` runs only the checks whose name matches.
+Run `npm run check` before opening a pull request. While working, run the ones for what you touched. Browser checks test the built output, so run `npm run build:cloudflare` first after changing `src/`, `worker/` or `public/`. Names below are `frontend/scripts/verify_<name>.mjs`; run one with `npm run check -- <name>`.
 
-Before every commit that touches code:
+| Changed | Run |
+| --- | --- |
+| Any code | `lint`, `cloudflare`, `route_display`, `pwa`, `release_snapshot`, `network_budget`, `route_quality_test` (expect 400/400) |
+| `MapView.jsx`, `src/map/`, map CSS, a Leaflet version | `map_motion` |
+| Navigation, GPS, compass, landscape, trip start | `phone_walks`, `campus_walks`, `first_fix`, `trip_origin` |
+| `src/routing/`, `src/offline/`, closures | `client_routing`, `local_navigation`, `navigation_load`, `closure_safety`, `static_graph` |
+| Bottom sheet, categories, overlays | `sheet_scroll`, `ui_overlays` |
+| Ask Campus | `campus_help` (also runs the UI check) |
+| Schedule, event page, event visibility, public snapshot | `instincts_archive` (`npm.cmd run test:instincts-archive`), `schedule_switch` |
+| Menus or posters | `static_menus`, `static_posters` |
+| Admin console, admin Worker, snapshot refresh | `admin` (console and entry), `event_freshness` |
+| Publishing or the build scripts | `publish_build`, `snapshot` |
+| `index.html`, admin entry, `public/_headers` | `security_headers` |
+| Campus map data | `route_paths`, `bake_static_data`, full parity |
+| Basemap | `render_tiles`, `basemap_contrast`; see [tools/basemap/README.md](tools/basemap/README.md) |
+| Docs only | Check the links |
 
-1. Repo root: `python3 backend/scripts/route_quality_test.py 200` (expect 400/400).
-2. `frontend/`: `npm.cmd run build:cloudflare`, `npm.cmd run test:cloudflare`. Full `npm.cmd run test:parity` (expect 0 mismatches) only under the Parity policy below.
-3. `frontend/`: `node scripts/verify_pwa.mjs`, `node scripts/verify_release_snapshot.mjs`, `node scripts/verify_network_budget.mjs`. After a basemap change also `node scripts/render_tiles.mjs --check` and `node scripts/verify_basemap_contrast.mjs`.
-4. Frontend changes also: `npm.cmd run lint`. After a change to `MapView.jsx`, `src/map/`, map CSS or a Leaflet version: `npm.cmd run test:map-motion` (needs Playwright).
-5. After Ask Campus changes: `npm.cmd run test:campus-help` and `node scripts/verify_campus_help_ui.mjs` (needs Playwright and the Cloudflare build).
-6. After schedule or event-page changes: `npm.cmd run test:instincts-archive` (needs Playwright and the Cloudflare build).
-7. After menu or poster changes: `npm.cmd run test:static-menus` and `npm.cmd run test:static-posters` (same needs).
-8. After admin console, admin Worker or snapshot-refresh changes: `npm.cmd run test:admin-entry` and `npm.cmd run test:event-freshness` (same needs).
-9. After bottom-sheet, category, GPS or trip-start changes: `npm.cmd run test:sheet-scroll`, `npm.cmd run test:first-fix`, `npm.cmd run test:trip-origin` and `node scripts/verify_ui_overlays.mjs` (same needs).
-    Compass, navigation or landscape changes also: `node scripts/verify_phone_walks.mjs` and `node scripts/verify_campus_walks.mjs`. Map data changes also: `node scripts/verify_route_paths.mjs`.
-10. After changes to the schedule switch, event visibility or the public snapshot: `npm.cmd run test:schedule-switch` (same needs).
-11. After changes to `index.html`, the admin entry or `public/_headers`: `npm.cmd run test:headers` (needs the Cloudflare build). `.github/workflows/checks.yml` runs the quick gates on pushes to `main` and on pull requests.
+`.github/workflows/checks.yml` runs the quick checks on pushes to `main` and on pull requests, and the browser checks on pull requests.
 
 ### Parity policy
 
 Last full parity pass: routing commit `42bb8a0` (311,786 cases, 0 mismatches). Run full parity only when a file in the routing surface changes: `backend/utils/router.py`, `frontend/src/offline/offlineRouter.js`, `backend/data/walkway_graph.json`, `backend/data/road_segments.json`, `backend/data/locations.json`, `frontend/public/data/graph.json`, `scripts/routing_parity/`, `backend/scripts/{build_walkway_graph,route_quality_test}.py`, or the `baked-graph-consistency` block in `frontend/vite.config.js`. Otherwise run route quality (200), build, Worker tests, PWA, release guard and the network budget. Run full parity once before each release or merge to the production branch, never per commit during UI work, and record the commit it passed on here.
 
-Docs-only commits need only a link check. Basemap regeneration (`prepare_basemap.mjs`, `render_tiles.mjs --check`) is described in [tools/basemap/README.md](tools/basemap/README.md).
-
-### Windows PowerShell gate setup
-
-Run in each shell before the gates:
-
-```powershell
-$env:Path = 'C:\msys64\ucrt64\bin;' + $env:Path
-Remove-Item Env:VIRTUAL_ENV,Env:PYTHONHOME,Env:PYTHONPATH -ErrorAction SilentlyContinue
-$env:PYTHONDONTWRITEBYTECODE = '1'
-$env:PLAYWRIGHT_MODULE_PATH = 'D:\Downloads\measurement-scripts\node_modules\playwright'
-```
-
-- MSYS2 UCRT64 first on `PATH`: the WindowsApps `python3` alias shadows the real interpreter, and the parity script launches `python3` by name.
-- Clear `VIRTUAL_ENV`, `PYTHONHOME`, `PYTHONPATH`: a stray inherited `PYTHONPATH` broke the interpreter.
-- `PYTHONDONTWRITEBYTECODE=1`: keeps `__pycache__` out of the tree.
-- `PLAYWRIGHT_MODULE_PATH`: machine-specific, outside the repo; the network-budget test needs it. It uses local Chrome unless `PLAYWRIGHT_CHROMIUM_CHANNEL=chromium` is set.
+The parity script starts `python3` by name. On Windows, `python3 --version` must print a version; if it opens the Store instead, put a real Python first on `PATH`.
 
 ## Rules
 
@@ -109,7 +98,8 @@ $env:PLAYWRIGHT_MODULE_PATH = 'D:\Downloads\measurement-scripts\node_modules\pla
 - Do not describe retired infrastructure (history: [docs/DECISIONS.md](docs/DECISIONS.md)) as current or planned.
 - Report what you verified versus what you assumed. Mark anything you could not run as UNVERIFIED.
 - Never kill processes by name or pattern; stop only PIDs you started.
-- Git: the owner commits, merges and pushes; agents propose the commands and never add Co-Authored-By trailers.
+- Git: commit, push or open a pull request only when the person you work for asks. Contributors work on a branch in their fork and open a pull request to `main`. Only the owner merges, because a merge to `main` deploys the live site. Never add Co-Authored-By trailers.
+- Never deploy, publish, sign in to, or load-test the live site from a contribution. `deploy:cloudflare`, `publish:snapshot` and `provision_cloudflare_admin.mjs` are for the owner.
 
 ## Security decisions
 
@@ -125,21 +115,15 @@ $env:PLAYWRIGHT_MODULE_PATH = 'D:\Downloads\measurement-scripts\node_modules\pla
 
 ## Publishing flow
 
-With the `PUBLISH_HOOK_URL` secret set, step 1 is enough: the Cloudflare build runs `refresh_snapshot.mjs` and ships the approved data ([docs/PUBLISHING.md](docs/PUBLISHING.md)). Steps 2 and 3 are the manual fallback. After changing any of this, run `node scripts/verify_publish_build.mjs`.
+Owner only. With the `PUBLISH_HOOK_URL` secret set, step 1 is enough: the Cloudflare build runs `refresh_snapshot.mjs` and ships the approved data ([docs/PUBLISHING.md](docs/PUBLISHING.md)). Steps 2 and 3 are the manual fallback. After changing any of this, run `node scripts/verify_publish_build.mjs`.
 
 1. Admin: approve events, then click **Publish public data**.
 2. `frontend/`: `npm.cmd run publish:snapshot -- --since <UTC time recorded before the click>`, review `git diff --stat -- public/data`, then `node scripts/verify_release_snapshot.mjs`.
 3. Run the gates, commit pointer and payload together, deploy. Details and fest rollout: [docs/PUBLISHING.md](docs/PUBLISHING.md).
 
-## Current status and open items
+## Open work
 
-Verify with `git log` and `git status`; do not trust this list over the repo.
-
-- Done: repo cleanup, capacity audit, approval fix, feedback removal, refresh throttle, static snapshot pipeline, self-hosted tiles and fonts. Pushed to `main`.
-- The committed `frontend/public/data/version.json` is sequence 2 with `allowEmpty: true` and 0 events. It passes the release guard but is not a real publication. The real first snapshot is still to publish.
-- Open: real-phone test (GPS, compass, offline routing, schedule age, tiles, exit navigation); deploy at least 3 days before the fest (legacy clients poll the Worker at the old rate until they update); confirm `backend/.env` is untracked (it is not in `git ls-files`), rotate any real credentials, delete retired provider projects; fest-day runbook (publishers, closure process, 05:30 IST reset checklist); measure real deploy time (closure latency = deploy time + up to one poll interval).
-- Ask Campus runs in the visitor's browser from saved public campus data and keeps up to 20 turns in the current tab. The report form and college FAQ are pending owner-supplied content. Later: drop the feedback table and remove `/snapshots/*`.
-- Owner-deferred decisions: closure-latency target, named publishers, code review.
+[docs/ROADMAP.md](docs/ROADMAP.md) lists it, split into desk work, campus visits and owner tasks. The owner surveyed the walkways on foot and tried most routes on campus. The remaining routes, and the items marked Unverified in the roadmap, still need a visit.
 
 ## Pointers
 

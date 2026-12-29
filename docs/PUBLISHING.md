@@ -33,7 +33,7 @@ Staff edit events and road closures in the separate campus admin console. The Wo
 1. Export the approved photo as WebP. Use a long side of at most 1,600 pixels and aim for 200 KB or less.
 2. Save it as `frontend/public/menus/<venue-id>-<YYYY-MM-DD>.webp`. Use the actual date the photo was taken. The venue IDs are `food-aswins`, `main-canteen`, `food-metro`, `food-pr`, `food-rishabhs` and `food-snowcube`.
 3. Add or update the venue's entry in [foodMenus.json](../frontend/src/data/foodMenus.json). Set `file` to the matching `/menus/...` URL, `date` to the date in the filename, and `alt` to a short description. Keep one entry per venue. Use a new dated URL when retaking a photo so returning visitors pick up the new image.
-4. Run `npm.cmd run build:cloudflare` and `node scripts/verify_static_menus.mjs` from `frontend` with the Playwright setup in [AGENTS.md](../AGENTS.md). Deploy the image and manifest together. No admin publish is needed.
+4. Run `npm.cmd run build:cloudflare` and `node scripts/verify_static_menus.mjs` from `frontend` (needs Google Chrome). Deploy the image and manifest together. No admin publish is needed.
 
 Photos are fetched on first view and cached for subsequent offline visits. New visitors see the venue and its directions even if no image exists. Legacy snapshot fields, menu endpoints and D1 tables remain available for older clients. Before retiring them, confirm the rollout is complete and get owner approval.
 
@@ -47,7 +47,7 @@ Photos are fetched on first view and cached for subsequent offline visits. New v
    "robo-race-1a2b3c4d": [{ "file": "/posters/robo-race-1a2b3c4d-1.webp", "alt": "Robo Race poster" }]
    ```
 
-4. From `frontend`, run `npm.cmd run build:cloudflare` and `npm.cmd run test:static-posters` with the Playwright setup in [AGENTS.md](../AGENTS.md). Deploy the images and manifest together.
+4. From `frontend`, run `npm.cmd run build:cloudflare` and `npm.cmd run test:static-posters` (needs Google Chrome). Deploy the images and manifest together.
 
 Images load when the event page opens and stay available offline afterwards. Visitor pages ignore poster and photo addresses stored in D1 or the snapshot, and event pages show no QR code. Print QR codes with **QR ↓** in admin. Upload endpoints and D1 tables remain for now.
 

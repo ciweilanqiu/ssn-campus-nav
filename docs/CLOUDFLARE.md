@@ -2,18 +2,19 @@
 
 Run from frontend. The D1 database ID and Worker name are in cloudflare.config.ts. D1 uses the same schema locally and remotely.
 
-## Initialize or verify the database
+## Local database
 
-Wrap the SQL in a JSON request, then apply it once to the intended database. The schema is safe to rerun on the same version.
+`npm run setup:local` creates the local database and a local Super Admin named `local-admin`. The key is in `frontend/local-admin.key`, which Git ignores. Run it again to replace the key. It needs no Cloudflare account and cannot reach the live database.
+
+## Initialize the live database
+
+Owner only. The schema is safe to rerun on the same version. Use a migration for later schema changes instead of editing an already deployed CREATE TABLE statement.
 
 ```powershell
 $targetDb = '<D1 database ID from cloudflare.config.ts>'
 $schemaBody = @{ sql = Get-Content worker/schema.sql -Raw } | ConvertTo-Json -Compress
-npx cf d1 raw $targetDb --local --body $schemaBody
-npm run dev:cloudflare
+npx cf d1 raw $targetDb --body $schemaBody
 ```
-
-Omit --local only when applying the schema to the intended live database. Use a migration for later schema changes instead of editing an already deployed CREATE TABLE statement.
 
 ## Admin access
 

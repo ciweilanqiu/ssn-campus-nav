@@ -1,0 +1,26 @@
+name: App problem
+description: Something in the app is broken or confusing
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened, and what did you expect?
+      description: A screenshot helps. Leave out names, phone numbers and access keys.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+      placeholder: |
+        1. Open the app
+        2. Search for Main Canteen
+        3. Tap Start Navigation
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone and browser
+      placeholder: Redmi Note 12, Chrome
